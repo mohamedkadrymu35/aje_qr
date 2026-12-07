@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>جارٍ فتح صفحة التحقق...</title>
+</head>
+<body>
+  <p>جارٍ تحويلك إلى صفحة التحقق...</p>
+
+  <script>
+    const DOMAIN = "https://ajer-ten.vercel.app";
+    const params = new URLSearchParams(window.location.search);
+    const parts = window.location.pathname.split("/").filter(Boolean);
+
+    // استبعاد اسم الريبو من مسار GitHub Pages
+    if (parts[0]?.toLowerCase() === "aje_qr") {
+      parts.shift();
+    }
+
+    const reserved = new Set([
+      "view", "index.html", "404.html",
+      "verify.html", "add-verify.html"
+    ]);
+
+    const last = parts.at(-1) || "";
+    if (!params.has("id") && last && !reserved.has(last.toLowerCase())) {
+      params.set("id", last);
+    }
+
+    const isAdd =
+      params.get("type") === "add" ||
+      params.get("type") === "additional" ||
+      params.has("num");
+
+    const page = isAdd
+      ? "/ajeer/add-verify.html"
+      : "/ajeer/verify.html";
+
+    window.location.replace(
+      DOMAIN + page + (params.size ? "?" + params.toString() : "")
+    );
+  </script>
+</body>
+</html>
