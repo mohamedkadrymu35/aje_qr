@@ -7,40 +7,67 @@
   <title>جارٍ فتح صفحة التحقق...</title>
 </head>
 <body>
-  <p>جارٍ تحويلك إلى صفحة التحقق...</p>
+  <p style="font-family: sans-serif; text-align: center; margin-top: 50px;">
+    جارٍ تحويلك إلى صفحة التحقق...
+  </p>
 
   <script>
-    const DOMAIN = "https://4545-three.vercel.app";
-    const params = new URLSearchParams(window.location.search);
-    const parts = window.location.pathname.split("/").filter(Boolean);
+    (async function () {
+      // 1. ضع هنا قائمة الدومينات بالترتيب (الأحدث أولاً ثم الأقدم)
+      const DOMAINS = [
+        "https://ajevercel-main-zeta.vercel.app",
+        "https://4545-three.vercel.app"
+        // يمكنك إضافة أي دومين ثالث أو رابع هنا بنفس الشكل
+      ];
 
-    // استبعاد اسم الريبو من مسار GitHub Pages
-    if (parts[0]?.toLowerCase() === "aje_qr") {
-      parts.shift();
-    }
+      const params = new URLSearchParams(window.location.search);
+      const parts = window.location.pathname.split("/").filter(Boolean);
 
-    const reserved = new Set([
-      "view", "index.html", "404.html",
-      "verify.html", "add-verify.html"
-    ]);
+      // استبعاد اسم الريبو من مسار GitHub Pages
+      if (parts[0]?.toLowerCase() === "aje_qr") {
+        parts.shift();
+      }
 
-    const last = parts.at(-1) || "";
-    if (!params.has("id") && last && !reserved.has(last.toLowerCase())) {
-      params.set("id", last);
-    }
+      const reserved = new Set([
+        "view", "index.html", "404.html",
+        "verify.html", "add-verify.html", "blocked.html"
+      ]);
 
-    const isAdd =
-      params.get("type") === "add" ||
-      params.get("type") === "additional" ||
-      params.has("num");
+      // استخراج رقم العقد سواء جاء في ?id= أو في المسار مباشرة
+      let contractId = params.get("id");
+      if (!contractId && parts.length > 0 && !reserved.has(parts[parts.length - 1].toLowerCase())) {
+        contractId = parts[parts.length - 1];
+        params.set("id", contractId);
+      }
 
-    const page = isAdd
-      ? "/ajeer/add-verify.html"
-      : "/ajeer/verify.html";
+      // تحديد صفحة الوجهة (صفحة الحظر أو صفحة التحقق)
+      const isBlocked = params.get("type") === "blocked" || window.location.pathname.includes("blocked.html");
+      const targetPath = isBlocked ? "/ajeer/blocked.html" : "/ajeer/add-verify.html";
+      const queryString = params.toString() ? `?${params.toString()}` : "";
 
-    window.location.replace(
-      DOMAIN + page + (params.size ? "?" + params.toString() : "")
-    );
+      // 2. البحث عن العقد في كل دومين بالترتيب
+      let selectedDomain = DOMAINS[0]; // الدومين الافتراضي
+
+      if (contractId) {
+        for (const domain of DOMAINS) {
+          try {
+            const response = await fetch(`${domain}/api/contracts/${encodeURIComponent(contractId)}`, {
+              method: "GET",
+              headers: { "Accept": "application/json" }
+            });
+            if (response.ok) {
+              selectedDomain = domain;
+              break; // وجدنا العقد في هذا الدومين، نتوقف ونحوّل إليه فوراً
+            }
+          } catch (err) {
+            // إذا فشل الاتصال بهذا الدومين، ننتقل للدومين الذي يليه
+          }
+        }
+      }
+
+      // 3. التوجيه النهائي إلى الدومين الذي يحتوي على العقد
+      window.location.replace(`${selectedDomain}${targetPath}${queryString}`);
+    })();
   </script>
 </body>
 </html>
