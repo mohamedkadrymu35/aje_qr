@@ -81,12 +81,23 @@
         params.set("id", contractId);
       }
 
-      // تحديد صفحة الوجهة (صفحة الحظر أو صفحة التحقق)
+      // تحديد صفحة الوجهة (صفحة الحظر / الإضافي / التحقق العادي)
+      const typeParam = (params.get("type") || "").toLowerCase();
       const isBlocked =
-        params.get("type")?.toLowerCase() === "blocked" ||
+        typeParam === "blocked" ||
         rawParts.some((part) => part.toLowerCase() === "blocked.html");
+      const isAdditional =
+        typeParam === "additional" ||
+        typeParam === "add" ||
+        rawParts.some((part) => part.toLowerCase() === "add-verify.html");
 
-      const targetPath = isBlocked ? "/ajeer/blocked.html" : "/ajeer/add-verify.html";
+      let targetPath = "/ajeer/verify.html";
+      if (isBlocked) {
+        targetPath = "/ajeer/blocked.html";
+      } else if (isAdditional) {
+        targetPath = "/ajeer/add-verify.html";
+      }
+
       const queryString = params.toString() ? `?${params.toString()}` : "";
 
       // دالة مساعدة للاتصال بالـ API مع مهلة زمنية (Timeout)
